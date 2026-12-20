@@ -24,29 +24,36 @@ export function App() {
   const me = useMe(loggedIn);
   const navigate = useNavigate();
   const user = loggedIn ? me.data : undefined;
+  const inConversation = useMatch("/c/:id") !== null;
 
   // Signed-in pages fall back to the welcome page for visitors.
   const signedIn = (page: React.JSX.Element) => (loggedIn ? page : <Home />);
   return (
     <>
       <header className="topbar">
-        <nav>
-          <Link to="/">
-            <strong>AI Chat</strong>
+        <nav className="primary">
+          <Link to="/" className="brand">
+            <span className="brand-mark" aria-hidden="true" />
+            AI Chat
           </Link>
           {user && (
             <>
-              <NavLink to="/" end>
+              <NavLink to="/" end className={({ isActive }) => (isActive || inConversation ? "active" : "")}>
                 Chat
               </NavLink>
               <NavLink to="/w">Workspaces</NavLink>
             </>
           )}
         </nav>
-        <nav>
+        <nav className="account">
           {user ? (
             <>
-              <span className="muted">{user.username}</span>
+              <span className="user" title={user.username}>
+                <span className="avatar" aria-hidden="true">
+                  {user.username.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="user-name">{user.username}</span>
+              </span>
               <button className="link" onClick={() => logout().then(() => navigate("/"))}>
                 Log out
               </button>
@@ -54,7 +61,9 @@ export function App() {
           ) : (
             <>
               <Link to="/login">Log in</Link>
-              <Link to="/register">Sign up</Link>
+              <Link to="/register" className="button">
+                Sign up
+              </Link>
             </>
           )}
         </nav>
@@ -63,7 +72,7 @@ export function App() {
         <Routes>
           {/* One layout for "/" (a new chat) and "/c/:id", so the first message's redirect to
               /c/<id> keeps the same Chat (and its open stream) mounted. */}
-          <Route element={signedIn(<ChatRoute />)}>
+          <Route element={loggedIn ? <ChatRoute /> : <main><Home /></main>}>
             <Route index element={null} />
             <Route path="c/:id" element={null} />
           </Route>
@@ -80,7 +89,17 @@ export function App() {
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="*" element={<h1>Page not found</h1>} />
+            <Route
+              path="*"
+              element={
+                <section className="narrow">
+                  <h1>Page not found</h1>
+                  <p className="muted">
+                    Check the address, or <Link to="/">go back to your chats</Link>.
+                  </p>
+                </section>
+              }
+            />
           </Route>
         </Routes>
       </Suspense>

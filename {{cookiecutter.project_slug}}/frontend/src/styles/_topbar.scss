@@ -1,0 +1,137 @@
+@use "tokens" as *;
+@use "mixins" as *;
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: $z-topbar;
+  height: $topbar-height;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: space(4);
+  padding: 0 space(5);
+  background: $sheet;
+  border-bottom: $border;
+
+  nav {
+    display: flex;
+    gap: space(1);
+    align-items: center;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  nav > a:not(.brand):not(.button) {
+    color: $graphite;
+    font-weight: $weight-medium;
+    font-size: $text-ui;
+    padding: space(1.5) space(3);
+    border-radius: $radius-s;
+
+    &:hover,
+    &.active {
+      color: $ink;
+      background: $paper;
+      text-decoration: none;
+    }
+  }
+
+  .account {
+    gap: space(3.5);
+
+    .button {
+      padding: space(1.5) space(3.5);
+    }
+  }
+
+  @include mobile {
+    gap: space(2);
+    padding: 0 space(3.5);
+
+    nav > a:not(.brand):not(.button) {
+      padding: space(1.5) space(2);
+    }
+
+    .account {
+      gap: space(2.5);
+    }
+  }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: space(2);
+  margin-right: space(4);
+  color: $ink;
+  font-weight: $weight-bold;
+  font-size: 1.05rem;
+  letter-spacing: $tracking-tight;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  @include mobile {
+    margin-right: space(0.5);
+    font-size: $text-base;
+  }
+}
+
+// A square of ink with a highlighter stroke across it.
+.brand-mark {
+  $size: space(5.5);
+
+  width: $size;
+  height: $size;
+  border-radius: $radius-xs + 1px;
+  background: $ink;
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 55%;
+    height: 32%;
+    background: $highlight;
+    border-radius: 2px;
+    transform: skewX(-12deg);
+  }
+}
+
+.user {
+  display: inline-flex;
+  align-items: center;
+  gap: space(2);
+  min-width: 0;
+  font-size: $text-ui;
+}
+
+.user-name {
+  @include truncate;
+  max-width: 12rem;
+
+  @include mobile {
+    display: none;
+  }
+}
+
+.avatar {
+  $size: space(7);
+
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: $text-xs;
+  font-weight: $weight-bold;
+  background: $wash;
+  color: $ultramarine-ink;
+}

@@ -1,0 +1,540 @@
+// The chat: a full-height split, the list on the left and a centred reading column on the right.
+@use "sass:meta";
+@use "sass:string";
+@use "tokens" as *;
+@use "mixins" as *;
+
+main.full {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.chat {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: calc(100vh - #{$topbar-height});
+  height: calc(100dvh - #{$topbar-height});
+
+  @include mobile {
+    position: relative;
+  }
+}
+
+// The column every part of the thread lines up on.
+.column {
+  width: 100%;
+  min-width: 0;
+  max-width: $column-width;
+  margin-inline: auto;
+}
+
+// Conversation list -------------------------------------------------------------------------
+
+.sidebar {
+  @include flex-column(space(2.5));
+  width: $sidebar-width;
+  flex-shrink: 0;
+  padding: space(4) space(3);
+  border-right: $border;
+  background: $sidebar-bg;
+  overflow-y: auto;
+
+  .new-chat {
+    width: 100%;
+    padding-block: space(2.5);
+  }
+
+  input[type="search"] {
+    width: 100%;
+    background: $sheet;
+    font-size: $text-ui;
+  }
+
+  .toggle {
+    padding: 0 space(1);
+  }
+
+  nav {
+    @include flex-column(space(0.5));
+    margin-top: space(1);
+
+    > p {
+      padding: 0 space(2);
+    }
+  }
+
+  .group h3 {
+    font-size: $text-sm;
+    font-weight: $weight-semibold;
+    color: $graphite;
+    margin: space(3.5) space(2) space(1);
+    letter-spacing: 0;
+  }
+
+  // A drawer over the thread, opened from the thread header.
+  @include mobile {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: $z-drawer;
+    width: min(#{$drawer-width}, 86vw);
+    transform: translateX(-100%);
+    transition: transform $duration-slow ease;
+
+    .chat.list-open & {
+      transform: none;
+      box-shadow: $shadow-drawer;
+    }
+  }
+}
+
+.conversation {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: $radius-s;
+
+  a {
+    @include truncate;
+    flex: 1;
+    min-width: 0;
+    padding: space(2) space(2.5);
+    color: $ink;
+    font-size: $text-ui;
+    border-radius: $radius-s;
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
+
+  &:hover {
+    background: $sidebar-row-hover;
+  }
+
+  &.active {
+    background: $sheet;
+    box-shadow: inset 0 0 0 1px $rule;
+
+    a {
+      font-weight: $weight-semibold;
+    }
+  }
+
+  // Row actions slide over the end of the title on hover or keyboard focus.
+  .actions {
+    $fade: space(5);
+
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: none;
+    align-items: center;
+    gap: space(0.25);
+    padding: 0 space(1) 0 space(6);
+    border-radius: 0 $radius-s $radius-s 0;
+    background: linear-gradient(to right, transparent, $sidebar-row-hover $fade);
+
+    @include mobile {
+      display: flex;
+      position: static;
+      background: none;
+      padding: 0 space(1);
+    }
+  }
+
+  &.active .actions {
+    background: linear-gradient(to right, transparent, $sheet space(5));
+  }
+
+  &:hover .actions,
+  &:focus-within .actions {
+    display: flex;
+  }
+}
+
+.rename input {
+  width: 100%;
+  padding: space(1.5) space(2.5);
+  font-size: $text-ui;
+}
+
+// Thread ------------------------------------------------------------------------------------
+
+.thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: $paper;
+}
+
+.thread-header {
+  display: flex;
+  align-items: center;
+  gap: space(3);
+  flex-shrink: 0;
+  height: $thread-header-height;
+  padding: 0 space(6);
+  border-bottom: $border-soft;
+
+  h1 {
+    @include truncate;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: $text-base;
+    font-weight: $weight-semibold;
+    letter-spacing: 0;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: space(0.5);
+    font-size: $text-sm;
+    flex-shrink: 0;
+
+    > .muted {
+      margin-right: space(1);
+
+      @include mobile {
+        display: none;
+      }
+    }
+  }
+
+  .list-toggle {
+    display: none;
+
+    @include mobile {
+      display: inline-flex;
+      border-color: $rule;
+    }
+  }
+
+  @include mobile {
+    padding: 0 space(3.5);
+  }
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: space(8) space(6) space(4);
+  scroll-padding-bottom: space(4);
+
+  > .column {
+    @include flex-column(space(7));
+  }
+
+  &.empty {
+    display: flex;
+    align-items: center;
+  }
+
+  @include mobile {
+    padding: space(5) space(4) space(3);
+  }
+}
+
+// Shown before the first message.
+.intro {
+  text-align: center;
+  padding-bottom: 8vh;
+
+  h2 {
+    font-size: $text-2xl;
+    font-weight: $weight-heading;
+    letter-spacing: $tracking-tighter;
+    margin-bottom: space(2.5);
+  }
+
+  p {
+    margin-inline: auto;
+    max-width: 30rem;
+  }
+}
+
+// Messages ----------------------------------------------------------------------------------
+
+.message {
+  position: relative;
+  min-width: 0;
+
+  .content {
+    overflow-wrap: anywhere;
+  }
+
+  .note {
+    font-size: $text-sm;
+    margin-top: space(1.5);
+  }
+
+  // The reader's question: a tinted block on the right.
+  &.user {
+    align-self: flex-end;
+    max-width: min(36rem, 85%);
+    background: $wash;
+    border-radius: $radius-l $radius-l $radius-xs $radius-l;
+    padding: space(3) space(4);
+
+    .content {
+      white-space: pre-wrap;
+      line-height: $leading-base;
+    }
+
+    @include mobile {
+      max-width: 92%;
+    }
+  }
+
+  // The reply: no bubble, set as reading text across the full column.
+  &.assistant {
+    align-self: stretch;
+
+    .content {
+      white-space: normal;
+      font-family: $font-serif;
+      font-size: $text-read;
+      line-height: $leading-read;
+    }
+  }
+}
+
+// Waiting for the first token: two pulsing dots.
+.typing {
+  display: inline-flex;
+  gap: space(1);
+  padding: space(2) 0;
+
+  &::before,
+  &::after {
+    content: "";
+    width: space(2);
+    height: space(2);
+    border-radius: 50%;
+    background: $graphite;
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+
+  &::after {
+    animation-delay: 0.25s;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+// Message tools: versions, edit, regenerate, rating, usage ------------------------------------
+
+.message .tools {
+  display: flex;
+  align-items: center;
+  gap: space(1);
+  margin-top: space(1.5);
+  min-height: space(6.5);
+  font-size: $text-xs;
+  color: $graphite;
+  font-family: $font-sans;
+
+  button.link {
+    font-size: inherit;
+    color: $graphite;
+    padding: space(1) space(2);
+    border-radius: $radius-s;
+
+    &:hover:not(:disabled) {
+      color: $ink;
+      background: $hover-tint;
+      text-decoration: none;
+    }
+  }
+
+  // Shown on hover or focus, so a long thread stays quiet.
+  > button,
+  .meta {
+    opacity: 0;
+    transition: opacity $duration-base;
+
+    @include mobile {
+      opacity: 1;
+    }
+  }
+
+  .meta {
+    margin-left: auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    @include mobile {
+      display: none;
+    }
+  }
+}
+
+.message.user .tools {
+  justify-content: flex-end;
+  margin: space(1.5) (-space(1.5)) (-space(1)) 0;
+}
+
+.message:hover .tools > button,
+.message:hover .tools .meta,
+.message:focus-within .tools > button,
+.message .tools .rate.active {
+  opacity: 1;
+}
+
+.branches {
+  display: inline-flex;
+  align-items: center;
+  gap: space(0.5);
+  font-variant-numeric: tabular-nums;
+
+  button.link {
+    font-size: $text-base;
+    line-height: 1;
+    padding: space(0.5) space(1.5);
+  }
+}
+
+.rate {
+  filter: grayscale(1);
+
+  &.active {
+    filter: none;
+  }
+}
+
+.message .edit {
+  @include flex-column(space(2));
+  min-width: min(34rem, 72vw);
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.edit-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: space(2);
+}
+
+// Composer, docked under the messages on the same column --------------------------------------
+
+.dock {
+  flex-shrink: 0;
+  padding: 0 space(6) space(5);
+
+  @include mobile {
+    padding: 0 space(3) space(3);
+  }
+}
+
+.banner {
+  max-width: $column-width;
+  margin: 0 auto space(2.5);
+  padding: space(2.5) space(3.5);
+  font-size: $text-ui;
+  background: $danger-wash;
+  border: 1px solid $danger-rule;
+  border-radius: $radius-s;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  background: $sheet;
+  border: $border;
+  border-radius: $radius-l;
+  box-shadow: $shadow-float;
+  transition:
+    border-color $duration-fast,
+    box-shadow $duration-fast;
+
+  &:focus-within {
+    border-color: $ultramarine-soft;
+    box-shadow: $focus-ring-soft, $shadow-float;
+  }
+
+  textarea {
+    border: none;
+    background: transparent;
+    resize: none;
+    padding: space(4) space(4.5) space(1.5);
+    font-size: $text-base;
+    field-sizing: content;
+    min-height: space(13.5);
+    max-height: 40vh;
+
+    &,
+    &:focus {
+      box-shadow: none;
+    }
+  }
+}
+
+.composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: space(3);
+  padding: space(2) space(2) space(2) space(3);
+
+  > button {
+    border-radius: $radius-pill;
+    padding: space(2) space(4.5);
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  @include mobile {
+    flex-wrap: wrap;
+  }
+}
+
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(1.5);
+  align-items: center;
+  min-width: 0;
+
+  select {
+    // The chevron is drawn in the secondary text colour ("#" escaped for the data URI).
+    $chevron-color: "%23" + string.slice(meta.inspect($graphite), 2);
+
+    @include pill;
+    padding: space(1) space(7) space(1) space(2.5);
+    max-width: 14rem;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='#{$chevron-color}' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right space(2.5) center;
+  }
+
+  .toggle {
+    margin-left: space(1);
+  }
+}
+
+// A workspace that can't be changed any more (an existing chat's).
+.chip {
+  @include pill;
+  padding: space(1) space(3);
+  color: $graphite;
+}

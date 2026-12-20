@@ -83,7 +83,7 @@ export function Sidebar(props: {
   const items = list.data?.items ?? [];
   return (
     <aside className="sidebar">
-      <button onClick={() => navigate("/")} disabled={busy}>
+      <button className="new-chat" onClick={() => navigate("/")} disabled={busy}>
         New chat
       </button>
       <input
@@ -95,9 +95,9 @@ export function Sidebar(props: {
       />
       <label className="toggle">
         <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
-        Archived
+        Show archived
       </label>
-      <nav>
+      <nav aria-label="Conversations">
         {items.length === 0 && !list.isPending && (
           <p className="muted small">{query ? "No conversation matches." : "No conversations yet."}</p>
         )}
@@ -120,18 +120,18 @@ export function Sidebar(props: {
                     {conversationTitle(c)}
                   </Link>
                   <span className="actions">
-                    <button className="link" title={c.pinned ? "Unpin" : "Pin"} onClick={() => update(c, { pinned: !c.pinned })}>
-                      {c.pinned ? "Unpin" : "Pin"}
-                    </button>
-                    <button className="link" title="Rename" onClick={() => setRenaming(c.id)}>
-                      Rename
-                    </button>
-                    <button className="link" title={archived ? "Unarchive" : "Archive"} onClick={() => archive(c)}>
-                      {archived ? "Unarchive" : "Archive"}
-                    </button>
-                    <button className="link danger" title="Delete" onClick={() => remove(c)}>
-                      ×
-                    </button>
+                    <IconButton
+                      label={c.pinned ? "Unpin" : "Pin"}
+                      icon={c.pinned ? "unpin" : "pin"}
+                      onClick={() => update(c, { pinned: !c.pinned })}
+                    />
+                    <IconButton label="Rename" icon="rename" onClick={() => setRenaming(c.id)} />
+                    <IconButton
+                      label={archived ? "Unarchive" : "Archive"}
+                      icon={archived ? "unarchive" : "archive"}
+                      onClick={() => archive(c)}
+                    />
+                    <IconButton label="Delete" icon="delete" danger onClick={() => remove(c)} />
                   </span>
                 </div>
               ),
@@ -162,5 +162,31 @@ function RenameForm(props: { conversation: Conversation; onDone: (title: string 
         autoFocus
       />
     </form>
+  );
+}
+
+// 16px stroke icons for the row actions; the label is the tooltip and the accessible name.
+const ICONS = {
+  pin: "M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8",
+  unpin: "M9 3h6l-1 6 4 4H6l4-4-1-6zM12 13v8M4 4l16 16",
+  rename: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
+  archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4",
+  unarchive: "M3 4h18v4H3zM5 8v12h14V8M12 18v-6M9.5 14.5 12 12l2.5 2.5",
+  delete: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+} as const;
+
+function IconButton(props: { label: string; icon: keyof typeof ICONS; danger?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={props.danger ? "icon danger" : "icon"}
+      title={props.label}
+      aria-label={props.label}
+      onClick={props.onClick}
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+        <path d={ICONS[props.icon]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }

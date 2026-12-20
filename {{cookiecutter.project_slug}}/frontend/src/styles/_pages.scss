@@ -1,0 +1,315 @@
+// Every page but the chat: one centred container.
+@use "sass:list";
+@use "tokens" as *;
+@use "mixins" as *;
+
+main {
+  width: 100%;
+  max-width: $page-width;
+  margin: 0 auto;
+  padding: space(10) space(6) space(16);
+
+  @include mobile {
+    padding: space(6) space(4) space(12);
+  }
+}
+
+.narrow {
+  max-width: $narrow-width;
+  margin-inline: auto;
+}
+
+.page-loading {
+  padding: space(6);
+}
+
+.card {
+  @include flex-column(space(3));
+  background: $sheet;
+  border: $border;
+  border-radius: $radius-m;
+  padding: space(5);
+  margin-bottom: space(4);
+
+  // Sign-in forms and other single cards.
+  &.narrow {
+    margin-top: space(6);
+    padding: space(8);
+    gap: space(4);
+
+    h1 {
+      font-size: $text-xl;
+      margin-bottom: space(1);
+    }
+
+    button[type="submit"] {
+      margin-top: space(1);
+      padding-block: space(2.5);
+    }
+  }
+}
+
+// Welcome, for visitors -----------------------------------------------------------------------
+
+.welcome {
+  max-width: $welcome-width;
+  margin: 6vh auto 0;
+
+  h1 {
+    font-size: $text-3xl;
+    font-weight: $weight-bold;
+    letter-spacing: $tracking-tighter;
+    margin-bottom: space(4);
+
+    @include mobile {
+      font-size: $text-2xl;
+    }
+  }
+
+  .lede {
+    font-family: $font-serif;
+    font-size: $text-lede;
+    line-height: $leading-relaxed;
+    color: $ink-soft;
+  }
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: space(5);
+  margin-top: space(7);
+
+  .button {
+    padding: space(2.5) space(5);
+  }
+}
+
+// Workspaces ----------------------------------------------------------------------------------
+
+.list {
+  @include flex-column(space(2));
+  margin: space(5) 0;
+
+  a.card {
+    flex-direction: row;
+    color: $ink;
+    margin: 0;
+    padding: space(4) space(5);
+    transition: border-color $duration-fast;
+
+    &:hover {
+      text-decoration: none;
+      border-color: $ultramarine;
+    }
+  }
+}
+
+.inline-form {
+  justify-content: flex-start;
+  margin: space(3) 0;
+
+  input {
+    flex: 1;
+    max-width: $field-width;
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: space(6);
+  border-bottom: $border;
+  margin: space(5) 0 space(6);
+
+  a {
+    padding: space(2.5) 0;
+    margin-bottom: -1px;
+    color: $graphite;
+    font-weight: $weight-medium;
+    border-bottom: 2px solid transparent;
+
+    &:hover {
+      text-decoration: none;
+      color: $ink;
+    }
+
+    &.active {
+      color: $ink;
+      border-bottom-color: $ink;
+    }
+  }
+}
+
+.tab {
+  @include flex-column(space(4));
+
+  &.card {
+    padding: space(6);
+
+    textarea {
+      resize: vertical;
+    }
+  }
+}
+
+.danger-zone {
+  border-top: $border;
+  padding-top: space(5);
+  margin-top: space(2);
+}
+
+// Tables ----------------------------------------------------------------------------------------
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: $sheet;
+  border: $border;
+  border-radius: $radius-m;
+  overflow: hidden;
+}
+
+th,
+td {
+  text-align: left;
+  padding: space(3) space(4);
+  border-bottom: $border-soft;
+}
+
+th {
+  font-size: $text-sm;
+  color: $graphite;
+  font-weight: $weight-semibold;
+  background: $table-head-bg;
+  border-bottom-color: $rule;
+}
+
+td {
+  font-variant-numeric: tabular-nums;
+
+  &.actions {
+    text-align: right;
+    white-space: nowrap;
+
+    button + button {
+      margin-left: space(4);
+    }
+  }
+}
+
+tbody tr {
+  &:last-child td {
+    border-bottom: none;
+  }
+
+  &:hover td {
+    background: $table-row-hover;
+  }
+}
+
+// Status badges -------------------------------------------------------------------------------
+
+.badge {
+  @include truncate;
+  display: inline-block;
+  padding: space(0.5) space(2.5);
+  border-radius: $radius-pill;
+  font-size: $text-xs;
+  font-weight: $weight-medium;
+  background: $paper;
+  border: $border;
+  color: $graphite;
+  max-width: $narrow-width;
+  vertical-align: middle;
+
+  $statuses: (
+    ready: ($ok, $ok-wash),
+    failed: ($danger, $danger-wash),
+    queued: ($ultramarine, $wash),
+    processing: ($ultramarine, $wash),
+  );
+
+  @each $status, $colors in $statuses {
+    &.#{$status} {
+      color: list.nth($colors, 1);
+      border-color: currentColor;
+      background: list.nth($colors, 2);
+    }
+  }
+}
+
+// Uploads ---------------------------------------------------------------------------------------
+
+.dropzone {
+  @include flex-column(space(1));
+  align-items: center;
+  cursor: pointer;
+  padding: space(8);
+  border: 1.5px dashed $rule-strong;
+  border-radius: $radius-m;
+  background: $sheet;
+  font-weight: $weight-medium;
+  transition:
+    border-color $duration-fast,
+    background $duration-fast;
+
+  &:hover {
+    border-color: $graphite;
+  }
+
+  &.over {
+    border-color: $ultramarine;
+    background: $wash;
+  }
+
+  .muted {
+    font-weight: $weight-regular;
+    font-size: $text-sm;
+  }
+}
+
+.upload {
+  display: flex;
+  align-items: center;
+  gap: space(4);
+  font-size: $text-ui;
+
+  progress {
+    flex: 1;
+    max-width: $field-width;
+    accent-color: $ultramarine;
+  }
+}
+
+// Knowledge-base search -------------------------------------------------------------------------
+
+.search {
+  @include flex-column(space(2));
+
+  .inline-form {
+    margin: 0;
+  }
+}
+
+.hits {
+  @include bare-list;
+  @include flex-column(space(2));
+}
+
+.hit {
+  background: $sheet;
+  border: $border;
+  border-left: 3px solid $highlight;
+  border-radius: $radius-s;
+  padding: space(3) space(4);
+  font-size: $text-ui;
+
+  p {
+    margin: space(1.5) 0 0;
+    white-space: pre-wrap;
+    max-height: 9rem;
+    overflow-y: auto;
+    font-family: $font-serif;
+  }
+}

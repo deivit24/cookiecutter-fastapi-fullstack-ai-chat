@@ -1,0 +1,162 @@
+@use "tokens" as *;
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: space(1.5);
+  font-size: $text-ui;
+  font-weight: $weight-medium;
+
+  .muted {
+    font-weight: $weight-regular;
+  }
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: $sheet;
+  padding: space(2) space(3);
+  border: $border;
+  border-radius: $radius-s;
+  transition:
+    border-color $duration-fast,
+    box-shadow $duration-fast;
+
+  &:hover {
+    border-color: $rule-strong;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $ultramarine;
+    box-shadow: $focus-ring;
+  }
+}
+
+input[type="checkbox"] {
+  accent-color: $ultramarine;
+  width: space(4);
+  height: space(4);
+  margin: 0;
+}
+
+textarea {
+  line-height: $leading-base;
+}
+
+// Buttons -----------------------------------------------------------------------------------
+
+button,
+.button {
+  font: inherit;
+  font-weight: $weight-semibold;
+  font-size: $text-ui;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: space(1.5);
+  padding: space(2) space(4);
+  border-radius: $radius-s;
+  border: 1px solid $ultramarine;
+  background: $ultramarine;
+  color: $on-accent;
+  transition:
+    background $duration-fast,
+    border-color $duration-fast,
+    color $duration-fast;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  background: $ultramarine-ink;
+  border-color: $ultramarine-ink;
+  text-decoration: none;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+// Destructive: outlined in red.
+button.secondary {
+  background: $sheet;
+  color: $danger;
+  border-color: currentColor;
+
+  &:hover:not(:disabled) {
+    background: $danger-wash;
+    border-color: $danger;
+  }
+}
+
+// Quiet: text until hovered.
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: $graphite;
+  padding: space(1) space(2.5);
+  font-weight: $weight-medium;
+  font-size: $text-sm;
+
+  &:hover:not(:disabled) {
+    background: $rule-soft;
+    border-color: transparent;
+    color: $ink;
+  }
+}
+
+// Inline: looks like a link.
+button.link {
+  background: none;
+  border: none;
+  color: $ultramarine;
+  padding: 0;
+  font-weight: $weight-medium;
+  border-radius: $radius-xs;
+
+  &:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: $underline-offset;
+  }
+
+  &.danger {
+    color: $danger;
+  }
+}
+
+// Square, for an icon with a tooltip.
+button.icon {
+  width: space(6.5);
+  height: space(6.5);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: $graphite;
+  border-radius: $radius-s;
+
+  &:hover:not(:disabled) {
+    background: $hover-tint;
+    color: $ink;
+  }
+
+  &.danger:hover:not(:disabled) {
+    background: $danger-wash;
+    color: $danger;
+  }
+}
+
+.toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: space(2);
+  font-size: $text-sm;
+  font-weight: $weight-medium;
+  color: $graphite;
+  cursor: pointer;
+}
