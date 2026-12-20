@@ -1,4 +1,4 @@
-# cookiecutter-fastapi-fullstack
+# cookiecutter-fastapi-fullstack-ai-chat
 
 A [cookiecutter](https://github.com/cookiecutter/cookiecutter) template for a production-ready,
 **provider-agnostic AI chat app**: FastAPI, LiteLLM, pgvector, Celery and React, in the spirit of
@@ -6,7 +6,7 @@ A [cookiecutter](https://github.com/cookiecutter/cookiecutter) template for a pr
 LiteLLM proxy you already run (or calls the providers directly); it adds no LLM container.
 
 ```bash
-cookiecutter https://github.com/deivit24/cookiecutter-fastapi-fullstack
+cookiecutter https://github.com/deivit24/cookiecutter-fastapi-fullstack-ai-chat
 cd my_fastapi_project
 # paste your LiteLLM key into .envs/.local/.llm if you skipped the prompt
 make dev
