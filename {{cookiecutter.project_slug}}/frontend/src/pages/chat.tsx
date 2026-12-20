@@ -56,6 +56,10 @@ export function Chat({ conversationId }: { conversationId: string | null }) {
   // A conversation created by the first send: its messages are already on screen.
   const justCreated = useRef<string | null>(null);
 
+  // Narrow screens: the conversation list opens over the thread.
+  const [listOpen, setListOpen] = useState(false);
+  useEffect(() => setListOpen(false), [conversationId]);
+
   const tree = useMemo(() => childrenByParent(messages), [messages]);
   const path = useMemo(() => currentPath(messages, choices), [messages, choices]);
 
@@ -278,24 +282,33 @@ export function Chat({ conversationId }: { conversationId: string | null }) {
   };
 
   const busy = streaming !== null;
+  const title = conversationId ? (conversation ? conversationTitle(conversation) : "") : "New chat";
   return (
-    <div className="chat">
+    <div className={listOpen ? "chat list-open" : "chat"}>
       <Sidebar activeId={conversationId} busy={busy} onError={showError} />
       <section className="thread">
-        {conversationId && (
-          <header className="thread-header">
-            <strong>{conversation ? conversationTitle(conversation) : ""}</strong>
+        <header className="thread-header">
+          <button
+            type="button"
+            className="ghost list-toggle"
+            onClick={() => setListOpen((open) => !open)}
+            aria-expanded={listOpen}
+          >
+            {listOpen ? "Hide chats" : "Chats"}
+          </button>
+          <h1 title={title}>{title}</h1>
+          {conversationId && (
             <span className="actions">
-              Export:
-              <button className="link" onClick={() => exportAs("md")} disabled={busy}>
+              <span className="muted">Export as</span>
+              <button className="ghost" onClick={() => exportAs("md")} disabled={busy}>
                 Markdown
               </button>
-              <button className="link" onClick={() => exportAs("json")} disabled={busy}>
+              <button className="ghost" onClick={() => exportAs("json")} disabled={busy}>
                 JSON
               </button>
             </span>
-          </header>
-        )}
+          )}
+        </header>
         <Messages
           path={path}
           tree={tree}
@@ -306,8 +319,13 @@ export function Chat({ conversationId }: { conversationId: string | null }) {
           onRegenerate={regenerate}
           onRate={rate}
         />
-        {error && <p className="error">{error}</p>}
-        <Composer
+        <div className="dock">
+          {error && (
+            <p className="error banner" role="alert">
+              {error}
+            </p>
+          )}
+          <Composer
           models={models.data?.models ?? []}
           model={model}
           onModel={setModel}
@@ -320,6 +338,7 @@ export function Chat({ conversationId }: { conversationId: string | null }) {
           onSend={(content) => send(content)}
           onStop={stop}
         />
+        </div>
       </section>
     </div>
   );
@@ -372,14 +391,26 @@ function Messages(props: MessagesProps) {
   }, [path.length, last?.content]);
 
   if (path.length === 0) {
-    return <div className="messages empty muted">Ask anything to start a conversation.</div>;
+    return (
+      <div className="messages empty">
+        <div className="column intro">
+          <h2>What do you want to know?</h2>
+          <p className="muted">
+            Pick a workspace below to answer from its documents. Enter sends, Shift+Enter adds a
+            line.
+          </p>
+        </div>
+      </div>
+    );
   }
   return (
     <div className="messages">
-      {path.map((m) => (
-        <MessageView key={m.id} message={m} {...props} position={siblingPosition(props.tree, m)} busy={busy} />
-      ))}
-      <div ref={end} />
+      <div className="column">
+        {path.map((m) => (
+          <MessageView key={m.id} message={m} {...props} position={siblingPosition(props.tree, m)} busy={busy} />
+        ))}
+        <div ref={end} />
+      </div>
     </div>
   );
 }
@@ -407,7 +438,7 @@ function MessageView(props: MessagesProps & { message: ChatMessage; position: [n
           {m.role === "assistant" && m.content ? (
             <Markdown text={m.content} citations={m.citations} onCite={onCite} />
           ) : (
-            m.content || (m.status === "streaming" ? <span className="muted">…</span> : null)
+            m.content || (m.status === "streaming" ? <span className="typing" aria-label="Writing a reply" /> : null)
           )}
         </div>
       )}
@@ -486,8 +517,8 @@ function EditForm(props: { initial: string; onSave: (content: string) => void; o
   return (
     <form className="edit" onSubmit={submit}>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus />
-      <div className="row">
-        <button type="button" className="link" onClick={props.onCancel}>
+      <div className="edit-bar">
+        <button type="button" className="ghost" onClick={props.onCancel}>
           Cancel
         </button>
         <button type="submit" disabled={!text.trim()}>
@@ -562,18 +593,19 @@ function Composer(props: ComposerProps) {
   // The conversation's model may not be listed (e.g. removed from the proxy): keep it selectable.
   const options = model && !models.includes(model) ? [model, ...models] : models;
   return (
-    <form className="composer" onSubmit={submit}>
+    <form className="composer column" onSubmit={submit}>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
-        placeholder="Message"
-        rows={3}
+        placeholder="Ask a question"
+        aria-label="Message"
+        rows={2}
         autoFocus
       />
-      <div className="row">
+      <div className="composer-bar">
         <div className="pickers">
-          <select value={model} onChange={(e) => onModel(e.target.value)} disabled={streaming}>
+          <select value={model} onChange={(e) => onModel(e.target.value)} disabled={streaming} title="Model" aria-label="Model">
             {options.map((m) => (
               <option key={m}>{m}</option>
             ))}
@@ -621,7 +653,7 @@ function WorkspacePicker(props: {
   const { workspaces, value, onChange, disabled } = props;
   if (onChange === null) {
     const name = workspaces.find((w) => w.id === value)?.name;
-    return name ? <span className="muted">Workspace: {name}</span> : null;
+    return name ? <span className="chip">{name}</span> : null;
   }
   return (
     <select
@@ -629,6 +661,7 @@ function WorkspacePicker(props: {
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
       title="Workspace"
+      aria-label="Workspace"
     >
       <option value="">No workspace</option>
       {workspaces.map((w) => (

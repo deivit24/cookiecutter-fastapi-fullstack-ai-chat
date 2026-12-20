@@ -1,0 +1,138 @@
+// Design tokens: every colour, size and timing the stylesheets use.
+// Paper and ink, with one loud thing: sources are marked like a highlighter on a page.
+@use "sass:color";
+
+// Colour ------------------------------------------------------------------------------------
+
+/// The same colour with an alpha channel, for tints and shadows.
+@function alpha($color, $amount) {
+  @return color.change($color, $alpha: $amount);
+}
+
+/// `$color` blended into `$base` by `$weight` (0%: all base).
+@function tint($color, $weight, $base: #ffffff) {
+  @return color.mix($color, $base, $weight);
+}
+
+// Base palette
+$paper: #f2f3ef;        // app background
+$sheet: #ffffff;        // raised surfaces
+$ink: #17202a;          // text
+$graphite: #5d6773;     // secondary text
+$rule: #d9dcd5;         // borders
+$ultramarine: #2f43c4;  // actions, links, focus
+$highlight: #f6de5c;    // citations
+$ok: #1c7a47;
+$danger: #b4302f;
+
+// Derived from the base palette
+$ink-soft: color.mix($ink, $graphite, 70%);              // lede text
+$rule-soft: color.mix($rule, $paper, 45%);               // quiet dividers, code chips
+$rule-strong: color.adjust($rule, $lightness: -8%);      // hovered field borders
+$ultramarine-ink: color.adjust($ultramarine, $lightness: -10%); // pressed / hovered actions
+$ultramarine-soft: tint($ultramarine, 35%);              // focused composer border
+$wash: tint($ultramarine, 10%);                          // the reader's own questions
+$highlight-soft: tint($highlight, 45%);                  // text selection
+$highlight-strong: color.adjust($highlight, $lightness: -10%); // hovered citations
+$ok-wash: tint($ok, 8%);
+$danger-wash: tint($danger, 9%);
+$danger-rule: tint($danger, 22%);
+$on-accent: $sheet;                                      // text on ultramarine
+
+$sidebar-bg: color.mix($rule, $paper, 30%);
+$sidebar-row-hover: color.mix($ink, $sidebar-bg, 5%);
+$table-head-bg: color.mix($paper, $sheet, 40%);
+$table-row-hover: color.mix($paper, $sheet, 25%);
+
+// Code highlighting (highlight.js classes)
+$syntax-comment: #6f7a74;
+$syntax-keyword: #a3307f;
+$syntax-string: $ok;
+$syntax-number: #b25b00;
+$syntax-title: $ultramarine;
+$syntax-attr: #19648f;
+$syntax-variable: #8a4b12;
+$syntax-meta: #4b5a6a;
+$syntax-deletion: $danger;
+
+// Type --------------------------------------------------------------------------------------
+
+$font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+$font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+// Headings follow a perfect fourth from 16px; the small sizes are tuned for UI text.
+$text-2xs: 0.72rem;    // citation numbers
+$text-xs: 0.78rem;     // badges, message tools
+$text-sm: 0.8125rem;   // secondary UI text
+$text-ui: 0.9rem;      // controls, navigation, labels
+$text-code: 0.875rem;  // code blocks
+$text-base: 1rem;
+$text-read: 1.0625rem; // assistant replies
+$text-lede: 1.2rem;
+$text-xl: 1.333rem;
+$text-2xl: 1.777rem;
+$text-3xl: 2.369rem;
+
+$weight-regular: 400;
+$weight-medium: 500;
+$weight-semibold: 600;
+$weight-heading: 650;
+$weight-bold: 700;
+
+$leading-tight: 1.2;
+$leading-base: 1.5;
+$leading-relaxed: 1.6;
+$leading-read: 1.68;   // serif reply text
+
+$tracking-tight: -0.01em;
+$tracking-tighter: -0.02em;
+$underline-offset: 0.18em;
+$measure: 68ch;        // longest comfortable line of UI prose
+
+// Space -------------------------------------------------------------------------------------
+
+$space-unit: 0.25rem;
+
+/// Spacing on a 4px grid: space(4) is 1rem; half steps are allowed.
+@function space($steps) {
+  @return $steps * $space-unit;
+}
+
+// Shape -------------------------------------------------------------------------------------
+
+$radius-xs: 4px;
+$radius-s: 6px;
+$radius-m: 10px;
+$radius-l: 16px;
+$radius-pill: 999px;
+$border: 1px solid $rule;
+$border-soft: 1px solid $rule-soft;
+
+// Layout ------------------------------------------------------------------------------------
+
+$topbar-height: 3.5rem;
+$thread-header-height: 3.25rem;
+$column-width: 46rem;  // the chat's reading column
+$page-width: 60rem;    // every other page
+$narrow-width: 26rem;  // sign-in forms
+$welcome-width: 40rem;
+$sidebar-width: 17rem;
+$drawer-width: 20rem;
+$field-width: 22rem;   // inline text fields
+$bp-mobile: 760px;
+
+$z-drawer: 10;
+$z-topbar: 20;
+
+// Depth and motion --------------------------------------------------------------------------
+
+$focus-ring: 0 0 0 3px alpha($ultramarine, 0.16);
+$focus-ring-soft: 0 0 0 3px alpha($ultramarine, 0.1);
+$shadow-float: 0 1px 0 alpha($ink, 0.03), 0 8px 24px -12px alpha($ink, 0.18);
+$shadow-drawer: 12px 0 32px -16px alpha($ink, 0.35);
+$hover-tint: alpha($ink, 0.06);
+
+$duration-fast: 0.12s;
+$duration-base: 0.15s;
+$duration-slow: 0.2s;

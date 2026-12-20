@@ -1,0 +1,112 @@
+@use "tokens" as *;
+
+:root {
+  font-family: $font-sans;
+  font-size: 100%;
+  line-height: $leading-base;
+  color: $ink;
+  background: $paper;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: $ultramarine;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: $underline-offset;
+  }
+}
+
+h1,
+h2,
+h3 {
+  line-height: $leading-tight;
+  letter-spacing: $tracking-tight;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: $text-2xl;
+  font-weight: $weight-heading;
+  margin: 0 0 space(3);
+}
+
+h2 {
+  font-size: $text-xl;
+  font-weight: $weight-semibold;
+  margin: 0 0 space(2);
+}
+
+p {
+  margin: 0 0 space(3);
+  max-width: $measure;
+}
+
+:focus-visible {
+  outline: 2px solid $ultramarine;
+  outline-offset: 2px;
+  border-radius: $radius-xs;
+}
+
+::selection {
+  background: $highlight-soft;
+}
+
+// Utilities
+.muted {
+  color: $graphite;
+}
+
+.small {
+  font-size: $text-sm;
+}
+
+.notice {
+  color: $ok;
+}
+
+.error {
+  color: $danger;
+}
+
+.footer {
+  font-size: $text-ui;
+  color: $graphite;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: space(4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

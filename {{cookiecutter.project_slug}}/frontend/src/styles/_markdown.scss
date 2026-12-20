@@ -1,0 +1,251 @@
+// Replies: Markdown, citations, sources and code highlighting.
+@use "tokens" as *;
+@use "mixins" as *;
+
+$block-gap: space(3.5);
+
+.markdown {
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  p {
+    margin: 0 0 $block-gap;
+    max-width: none;
+  }
+
+  ul,
+  ol,
+  pre,
+  table,
+  blockquote {
+    margin: $block-gap 0;
+  }
+
+  ul,
+  ol {
+    padding-left: space(5.5);
+  }
+
+  li + li {
+    margin-top: space(1);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: $font-sans;
+    margin: space(5.5) 0 space(2);
+    letter-spacing: $tracking-tight;
+  }
+
+  h1 {
+    font-size: 1.3rem;
+  }
+
+  h2 {
+    font-size: 1.15rem;
+  }
+
+  h3,
+  h4 {
+    font-size: $text-base;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: $underline-offset;
+    text-decoration-color: alpha($ultramarine, 0.35);
+  }
+
+  code {
+    font-family: $font-mono;
+    font-size: 0.84em;
+    background: $rule-soft;
+    padding: space(0.5) space(1.5);
+    border-radius: $radius-xs;
+  }
+
+  pre {
+    font-size: $text-code;
+    line-height: 1.55;
+    background: $sheet;
+    border: $border;
+    padding: space(3.5) space(4);
+    border-radius: $radius-m;
+    overflow-x: auto;
+
+    code {
+      padding: 0;
+      background: none;
+      font-size: inherit;
+    }
+  }
+
+  table {
+    width: auto;
+    font-family: $font-sans;
+    font-size: $text-ui;
+    border-radius: $radius-s;
+  }
+
+  th,
+  td {
+    border: none;
+    border-bottom: $border-soft;
+    padding: space(1.5) space(3);
+  }
+
+  blockquote {
+    padding-left: space(4);
+    border-left: 3px solid $rule;
+    color: $graphite;
+    font-style: italic;
+  }
+
+  hr {
+    border: none;
+    border-top: $border;
+    margin: space(6) 0;
+  }
+}
+
+// The signature: a citation is a highlighter stroke with its number on it.
+.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.2rem;
+  padding: 0 space(1.25);
+  margin: 0 space(0.5);
+  border: none;
+  border-radius: 3px 5px 4px 3px; // uneven, like a marker stroke
+  font-family: $font-sans;
+  font-size: $text-2xs;
+  font-weight: $weight-bold;
+  line-height: 1;
+  color: $ink;
+  background: $highlight;
+  vertical-align: 0.12em;
+  transform: rotate(-1.5deg);
+}
+
+button.cite {
+  cursor: pointer;
+  transition:
+    transform $duration-fast,
+    background $duration-fast;
+
+  &:hover:not(:disabled) {
+    background: $highlight-strong;
+    border: none;
+    transform: rotate(0deg) scale(1.08);
+  }
+}
+
+// The passages a reply was given, under it.
+.sources {
+  @include bare-list;
+  @include flex-column(space(1));
+  margin-top: space(4);
+  padding-top: space(3);
+  border-top: 1px dashed $rule;
+  font-family: $font-sans;
+  font-size: $text-code;
+
+  button.link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: space(1.5);
+    color: $graphite;
+    text-align: left;
+    font-weight: $weight-medium;
+
+    .cite {
+      transform: none;
+      flex-shrink: 0;
+    }
+
+    &:hover:not(:disabled) {
+      color: $ink;
+      text-decoration: none;
+
+      .cite {
+        background: $highlight-strong;
+      }
+    }
+  }
+}
+
+// Code highlighting (rehype-highlight / highlight.js classes) -----------------------------------
+
+.hljs-comment,
+.hljs-quote {
+  color: $syntax-comment;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-type,
+.hljs-doctag {
+  color: $syntax-keyword;
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-meta .hljs-string {
+  color: $syntax-string;
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable.constant_ {
+  color: $syntax-number;
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: $syntax-title;
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-built_in,
+.hljs-name {
+  color: $syntax-attr;
+}
+
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: $syntax-variable;
+}
+
+.hljs-meta,
+.hljs-tag {
+  color: $syntax-meta;
+}
+
+.hljs-deletion {
+  color: $syntax-deletion;
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: $weight-semibold;
+}

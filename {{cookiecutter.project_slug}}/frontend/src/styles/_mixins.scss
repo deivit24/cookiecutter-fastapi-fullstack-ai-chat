@@ -1,0 +1,37 @@
+@use "tokens" as *;
+
+/// Rules for small screens (the conversation list becomes a drawer).
+@mixin mobile {
+  @media (max-width: $bp-mobile) {
+    @content;
+  }
+}
+
+/// One line, cut with an ellipsis.
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin flex-column($gap: 0) {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+}
+
+/// A rounded tag, as used by the composer's pickers and the workspace chip.
+@mixin pill {
+  font-size: $text-sm;
+  font-weight: $weight-medium;
+  border-radius: $radius-pill;
+  background-color: $paper;
+  border: $border-soft;
+}
+
+/// Undo the browser's list styling.
+@mixin bare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
