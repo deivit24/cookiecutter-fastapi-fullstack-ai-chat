@@ -28,7 +28,7 @@ make create-superuser username=admin password=change-me-please
 | Knowledge base | Workspaces with members, roles and invites; documents uploaded straight to S3, then parsed, chunked and embedded by their own Celery worker into pgvector; vector or hybrid search, optional reranker and question rewriting, cited answers. `make reembed` switches the embedding model (migration included), `make reindex` reprocesses a workspace |
 | Frontend (optional) | React + Vite + TypeScript: chat with branches, citation chips and code highlighting; conversation search, pin, rename, archive; workspaces, members and documents; login, sign-up, email verification, password reset. Pages and the highlighter load on demand |
 | Local dev | `make dev`: one command, hot reload everywhere, auto-migrate, and a demo user and workspace whose document goes through the real ingest pipeline |
-| Production | Docker Compose + Traefik with automatic Let's Encrypt HTTPS; separate `worker` (default, llm queues) and `worker-ingest` |
+| Production | Docker Compose + Traefik with automatic Let's Encrypt HTTPS, or `compose.coolify.yml` for a [Coolify](https://coolify.io) server (Coolify's proxy, generated secrets, bundled MinIO and Mailpit); separate `worker` (default, llm queues) and `worker-ingest` |
 | Quality | pytest suite that runs unchanged against all three code structures and never reaches a real LLM, plus `make test-live`, a smoke suite for your real endpoint; ruff, mypy, uv |
 | CI (optional) | GitHub Actions or GitLab CI: lint + type-check, tests on pgvector, frontend build; no job can reach an LLM |
 
@@ -51,7 +51,7 @@ make create-superuser username=admin password=change-me-please
 | `use_hybrid_search` | `y` · `n` | Fuse vector search with Postgres full-text search (`RAG_HYBRID_SEARCH`). |
 | `use_reranker`, `rerank_model` | `n` · `y`, model name | Rerank retrieved passages through the proxy's `/v1/rerank` (`RERANK_MODEL`). |
 | `max_upload_mb` | integer | Document upload limit (`MAX_UPLOAD_MB`). |
-| `domain_name`, `author_*` | | Used for Traefik routes, Let's Encrypt and email defaults. |
+| `domain_name`, `author_*` | | Used for Traefik routes, Let's Encrypt and email defaults. Coolify generates its own domains. |
 
 ### Code structures
 
@@ -108,6 +108,7 @@ make dev && make test && make lint && make typecheck
 docker compose exec -T api alembic check
 (cd frontend && npm ci && npm run build)
 docker compose -f compose.prod.yml config -q && docker compose -f compose.prod.yml build
+docker compose -f compose.coolify.yml config -q   # warns about the SERVICE_* variables Coolify fills in
 make clean
 ```
 
@@ -121,5 +122,9 @@ reranker is on), then `docker compose up -d` and `make test-live`.
 - **MinIO image:** MinIO stopped publishing community images to Docker Hub in 2025. The local
   stack uses Chainguard's free `cgr.dev/chainguard/minio` build. Override it with
   `MINIO_IMAGE=...` in `.env`.
+- **Coolify:** `compose.coolify.yml` is rendered for every option set, like the other compose
+  files: without the frontend, `api` gets the public domain; without Flower, its service and
+  `FLOWER_BASIC_AUTH` are left out. The generated README's "Deploying with Coolify" section walks
+  through the setup and the usual problems.
 - **Tokens in the React app** are kept in `localStorage` for simplicity. For stricter XSS protection,
   move the refresh token to an HttpOnly cookie.
