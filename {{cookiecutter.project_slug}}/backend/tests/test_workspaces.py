@@ -280,6 +280,43 @@ async def test_a_new_invite_replaces_the_old_one_and_can_be_revoked(
     assert (await client.get(url, headers=user_headers)).json() == []
 
 
+async def test_invite_search_finds_users_by_username_email_or_name(
+    client: AsyncClient, user_headers: dict
+) -> None:
+    workspace = await new_workspace(client, user_headers)
+    url = f"{API}/workspaces/{workspace['id']}/invite-candidates"
+    await add_member(client, user_headers, workspace, "dee", "viewer")
+    for username in ("adeel", "deena", "frank"):
+        await signed_in(client, username)
+
+    async def search(q: str) -> list[dict]:
+        response = await client.get(url, params={"q": q}, headers=user_headers)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    # The exact match first, then prefixes, then the rest; members are flagged.
+    found = await search("DEE")
+    assert [(u["username"], u["is_member"]) for u in found] == [
+        ("dee", True),
+        ("deena", False),
+        ("adeel", False),
+    ]
+    assert found[1]["email"] == "deena@example.com"
+    assert [u["username"] for u in await search("frank@example")] == ["frank"]
+    assert await search("nobody-like-this") == []  # the UI offers to invite the address anyway
+    assert await search("e") == []  # too short: would list everyone
+    assert await search("%") == []  # LIKE wildcards are taken literally
+
+
+async def test_invite_search_is_for_admins(client: AsyncClient, user_headers: dict) -> None:
+    workspace = await new_workspace(client, user_headers)
+    url = f"{API}/workspaces/{workspace['id']}/invite-candidates"
+    editor = await add_member(client, user_headers, workspace, "gina", "editor")
+    stranger = await signed_in(client, "mallory")
+    assert (await client.get(url, params={"q": "gina"}, headers=editor)).status_code == 403
+    assert (await client.get(url, params={"q": "gina"}, headers=stranger)).status_code == 404
+
+
 # Conversations in workspaces -------------------------------------------------------------
 
 

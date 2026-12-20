@@ -26,7 +26,9 @@ make create-superuser username=admin password=change-me-please
 | Flower          | http://localhost:5555                 | Celery task monitor                |
 {%- endif %}
 
-`make dev` seeds a demo user (**demo** / **demo-password**).
+`make dev` seeds a demo user (**demo** / **demo-password**) and 100 more people to invite
+and search for, such as `ava.chen` or `jonas.smith` (`@example.com`, same password). Three of
+them are members of the demo workspace.
 Port already in use? Change it in `.env` (e.g. `API_PORT=8001`) and run `make dev` again.
 
 ## Everyday commands
@@ -42,7 +44,7 @@ Run `make` to list them all.
 | `make create-superuser username=… password=… [email=…]` | Create a superuser, or promote an existing user. |
 | `make makemigrations m="add phone"` | Autogenerate a migration after changing models. |
 | `make migrate` | Apply migrations. |
-| `make seed` | Re-run the (idempotent) demo seed. |
+| `make seed` | Re-run the (idempotent) demo seed: the demo user and workspace, and 100 users. |
 | `make test args="-k auth"` | Run the test-suite inside Docker. No test reaches a real LLM. |
 | `make test-live` | Smoke-test the real LLM at `LLM_API_BASE`: one tiny call of each kind (skipped when it isn't set). |
 | `make reindex ws=<workspace id>` | Chunk and embed a workspace's ready and failed documents again. |
@@ -299,6 +301,7 @@ oldest turns.
 | `PATCH /conversations/{id}` | Rename (`title`), `pinned`, `archived`, `model`, `system_prompt`... |
 | `GET /conversations/{id}/export?format=md\|json&leaf_id=` | Download one branch (default: the newest). |
 | `POST /messages/{mid}/feedback {rating: 1\|-1, comment?}` | Rate a reply; `DELETE` clears it. Others' messages are a 404. |
+| `GET /workspaces/{id}/invite-candidates?q=` | Admins: up to 8 active users whose username, email or name contains `q` (2+ characters), exact and prefix matches first, with `is_member`. The *Members* tab's invite field suggests them as you type; an empty list means the address can still be invited. |
 
 Each reply stores its model, tokens, cost (from the proxy's `x-litellm-response-cost`, or
 LiteLLM's price list) and latency; the UI shows them when you hover over the reply. Code

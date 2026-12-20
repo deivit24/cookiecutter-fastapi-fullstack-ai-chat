@@ -98,6 +98,7 @@ from app.schemas import (
     ExportFormat,
     FeedbackCreate,
     FeedbackRead,
+    InviteCandidate,
     InviteCreate,
     InviteRead,
     LLMCheck,
@@ -188,6 +189,9 @@ async def _timed(model: str, check: Callable[[], Awaitable[str | None]]) -> LLMC
 
 
 PERSONAL_WORKSPACE_NAME = "Personal"
+# Invite search: short queries would list everyone, and a few names are enough to pick from.
+INVITE_SEARCH_MIN_LENGTH = 2
+INVITE_SEARCH_LIMIT = 8
 
 
 @dataclass(frozen=True)
@@ -380,6 +384,31 @@ class WorkspaceService:
         await self.require_role(user, workspace_id, WorkspaceRole.ADMIN)
         pending = await self.invites.list_pending(workspace_id, utcnow())
         return [InviteRead.model_validate(invite) for invite in pending]
+
+    async def search_invitees(
+        self, user: User, workspace_id: uuid.UUID, query: str
+    ) -> list[InviteCandidate]:
+        """Registered users matching `query`, for the invite form. Admins and the owner.
+
+        An empty list means nobody matched: the address can still be invited, and the email
+        asks them to sign up.
+        """
+        await self.require_role(user, workspace_id, WorkspaceRole.ADMIN)
+        query = query.strip()
+        if len(query) < INVITE_SEARCH_MIN_LENGTH:
+            return []
+        found = await UserRepository(self.session).search(query, INVITE_SEARCH_LIMIT)
+        members = await self.members.user_ids_among(workspace_id, [u.id for u in found])
+        return [
+            InviteCandidate(
+                user_id=account.id,
+                username=account.username,
+                email=account.email,
+                full_name=account.full_name,
+                is_member=account.id in members,
+            )
+            for account in found
+        ]
 
     async def invite(self, user: User, workspace_id: uuid.UUID, data: InviteCreate) -> InviteRead:
         """Email a single-use link. Only its hash is stored; a new invite replaces older ones."""

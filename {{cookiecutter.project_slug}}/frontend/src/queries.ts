@@ -9,6 +9,7 @@ export const keys = {
   workspace: (id: string) => ["workspaces", id] as const,
   members: (id: string) => ["workspaces", id, "members"] as const,
   invites: (id: string) => ["workspaces", id, "invites"] as const,
+  inviteCandidates: (id: string, q: string) => ["workspaces", id, "invite-candidates", q] as const,
   documents: (id: string) => ["workspaces", id, "documents"] as const,
   conversations: ["conversations"] as const,
   conversationList: (q: string, archived: boolean) => ["conversations", { q, archived }] as const,

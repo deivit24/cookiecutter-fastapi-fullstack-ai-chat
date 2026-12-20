@@ -109,9 +109,56 @@ main {
   justify-content: flex-start;
   margin: space(3) 0;
 
-  input {
+  input,
+  .combobox {
     flex: 1;
     max-width: $field-width;
+  }
+
+  .combobox input {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+// A text field with suggestions below it (the invite form).
+.combobox {
+  position: relative;
+}
+
+.combobox-list {
+  @include bare-list;
+  position: absolute;
+  top: calc(100% + #{space(1)});
+  left: 0;
+  right: 0;
+  z-index: $z-drawer;
+  max-height: 18rem;
+  overflow-y: auto;
+  background: $sheet;
+  border: $border;
+  border-radius: $radius-s;
+  box-shadow: $shadow-float;
+  padding: space(1) 0;
+
+  [role="option"] {
+    @include flex-column(space(0.5));
+    padding: space(2) space(3);
+    cursor: pointer;
+
+    &.active {
+      background: $table-row-hover;
+    }
+
+    &[aria-disabled="true"] {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .combobox-status {
+    padding: space(2) space(3);
+    font-size: $text-sm;
   }
 }
 

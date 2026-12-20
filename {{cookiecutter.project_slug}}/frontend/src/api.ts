@@ -115,6 +115,15 @@ export type Member = {
   created_at: string;
 };
 
+// GET /workspaces/{id}/invite-candidates?q=: registered users who match, best first.
+export type InviteCandidate = {
+  user_id: string;
+  username: string;
+  email: string;
+  full_name: string | null;
+  is_member: boolean;
+};
+
 export type Invite = {
   id: string;
   email: string;

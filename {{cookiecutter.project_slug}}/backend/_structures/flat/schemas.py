@@ -146,6 +146,16 @@ class InviteCreate(BaseModel):
     role: AssignableRole = "viewer"
 
 
+class InviteCandidate(BaseModel):
+    """A registered user who matches an invite search."""
+
+    user_id: uuid.UUID
+    username: str
+    email: str
+    full_name: str | None
+    is_member: bool  # already in the workspace: no need to invite
+
+
 class InviteRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

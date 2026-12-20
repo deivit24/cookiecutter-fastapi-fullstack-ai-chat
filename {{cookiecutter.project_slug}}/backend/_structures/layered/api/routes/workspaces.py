@@ -1,12 +1,13 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import CurrentUser, UserRateLimit
 from app.core.db import SessionDep
 from app.schemas.workspace import (
     InviteAccept,
+    InviteCandidate,
     InviteCreate,
     InviteRead,
     MemberRead,
@@ -101,6 +102,25 @@ async def list_invites(
 ) -> list[InviteRead]:
     """Invites not yet accepted or expired. Admins and the owner."""
     return await service.list_invites(user, workspace_id)
+
+
+@workspaces_router.get(
+    "/workspaces/{workspace_id}/invite-candidates",
+    response_model=list[InviteCandidate],
+    dependencies=[Depends(UserRateLimit("invite-search", limit=120, window=60))],
+)
+async def search_invitees(
+    workspace_id: uuid.UUID,
+    user: CurrentUser,
+    service: WorkspaceServiceDep,
+    q: Annotated[str, Query(max_length=255, description="Part of a username, email or name")],
+) -> list[InviteCandidate]:
+    """Registered users to invite, best matches first (at most 8). Admins and the owner.
+
+    Queries under 2 characters return nothing. An empty list means no user matched: the
+    address can still be invited.
+    """
+    return await service.search_invitees(user, workspace_id, q)
 
 
 @workspaces_router.post(
