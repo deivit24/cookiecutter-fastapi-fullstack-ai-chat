@@ -1,5 +1,6 @@
 import uuid
 
+from sqlalchemy import case
 from sqlmodel import col, func, or_, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -21,6 +22,15 @@ class UserRepository:
         result = await self.session.exec(select(User).where(User.username == username.lower()))
         return result.first()
 
+    async def usernames_among(self, usernames: list[str]) -> set[str]:
+        """Which of `usernames` are taken."""
+        if not usernames:
+            return set()
+        result = await self.session.exec(
+            select(User.username).where(col(User.username).in_(usernames))
+        )
+        return set(result.all())
+
     async def get_by_login(self, login: str) -> User | None:
         """Look a user up by username *or* email."""
         login = login.lower()
@@ -28,6 +38,39 @@ class UserRepository:
             select(User).where(or_(User.username == login, User.email == login))
         )
         return result.first()
+
+    async def search(self, query: str, limit: int) -> list[User]:
+        """Active users whose username, email or name contains `query` (case-insensitive).
+
+        Best matches first: an exact username or email, then those that start with `query`.
+        """
+        query = query.lower()
+        username, email = col(User.username), col(User.email)
+        rank = case(
+            (or_(username == query, email == query), 0),
+            (
+                or_(
+                    username.startswith(query, autoescape=True),
+                    email.startswith(query, autoescape=True),
+                ),
+                1,
+            ),
+            else_=2,
+        )
+        result = await self.session.exec(
+            select(User)
+            .where(
+                col(User.is_active).is_(True),
+                or_(
+                    username.contains(query, autoescape=True),
+                    email.contains(query, autoescape=True),
+                    col(User.full_name).icontains(query, autoescape=True),
+                ),
+            )
+            .order_by(rank, username)
+            .limit(limit)
+        )
+        return list(result.all())
 
     async def list_page(self, limit: int, offset: int) -> tuple[list[User], int]:
         total = (await self.session.exec(select(func.count()).select_from(User))).one()

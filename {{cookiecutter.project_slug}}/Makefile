@@ -69,7 +69,7 @@ makemigrations: ## Create a migration from model changes: make makemigrations m=
 	@test -n "$(m)" || (echo 'usage: make makemigrations m="what changed"'; exit 1)
 	$(API) alembic revision --autogenerate -m "$(m)"
 
-seed: ## Insert demo data (idempotent)
+seed: ## Insert demo data: the demo user, workspace and 100 users (idempotent)
 	$(API) python -m app.cli seed
 
 create-superuser: ## make create-superuser username=admin password=secret [email=a@b.com]

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy import ColumnElement, Float, Text, bindparam, cast, literal_column, text
+from sqlalchemy import ColumnElement, Float, Text, bindparam, case, cast, literal_column, text
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlmodel import col, delete, func, or_, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -45,6 +45,15 @@ class UserRepository:
         result = await self.session.exec(select(User).where(User.username == username.lower()))
         return result.first()
 
+    async def usernames_among(self, usernames: list[str]) -> set[str]:
+        """Which of `usernames` are taken."""
+        if not usernames:
+            return set()
+        result = await self.session.exec(
+            select(User.username).where(col(User.username).in_(usernames))
+        )
+        return set(result.all())
+
     async def get_by_login(self, login: str) -> User | None:
         """Look a user up by username *or* email."""
         login = login.lower()
@@ -52,6 +61,39 @@ class UserRepository:
             select(User).where(or_(User.username == login, User.email == login))
         )
         return result.first()
+
+    async def search(self, query: str, limit: int) -> list[User]:
+        """Active users whose username, email or name contains `query` (case-insensitive).
+
+        Best matches first: an exact username or email, then those that start with `query`.
+        """
+        query = query.lower()
+        username, email = col(User.username), col(User.email)
+        rank = case(
+            (or_(username == query, email == query), 0),
+            (
+                or_(
+                    username.startswith(query, autoescape=True),
+                    email.startswith(query, autoescape=True),
+                ),
+                1,
+            ),
+            else_=2,
+        )
+        result = await self.session.exec(
+            select(User)
+            .where(
+                col(User.is_active).is_(True),
+                or_(
+                    username.contains(query, autoescape=True),
+                    email.contains(query, autoescape=True),
+                    col(User.full_name).icontains(query, autoescape=True),
+                ),
+            )
+            .order_by(rank, username)
+            .limit(limit)
+        )
+        return list(result.all())
 
     async def list_page(self, limit: int, offset: int) -> tuple[list[User], int]:
         total = (await self.session.exec(select(func.count()).select_from(User))).one()
@@ -151,6 +193,20 @@ class WorkspaceMemberRepository:
 
     async def get(self, workspace_id: uuid.UUID, user_id: uuid.UUID) -> WorkspaceMember | None:
         return await self.session.get(WorkspaceMember, (workspace_id, user_id))
+
+    async def user_ids_among(
+        self, workspace_id: uuid.UUID, user_ids: list[uuid.UUID]
+    ) -> set[uuid.UUID]:
+        """Which of `user_ids` are members of the workspace."""
+        if not user_ids:
+            return set()
+        result = await self.session.exec(
+            select(WorkspaceMember.user_id).where(
+                WorkspaceMember.workspace_id == workspace_id,
+                col(WorkspaceMember.user_id).in_(user_ids),
+            )
+        )
+        return set(result.all())
 
     async def list_with_users(self, workspace_id: uuid.UUID) -> list[tuple[WorkspaceMember, User]]:
         result = await self.session.exec(

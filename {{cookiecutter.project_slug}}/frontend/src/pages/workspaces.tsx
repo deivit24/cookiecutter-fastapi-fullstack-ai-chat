@@ -1,11 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useState, type FormEvent } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Suspense, useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
 import {
   api,
   ApiError,
   atLeast,
   type Invite,
+  type InviteCandidate,
   type Member,
   type Role,
   type Workspace,
@@ -13,6 +14,9 @@ import {
 import { keys, useMe, useModels, useWorkspace, useWorkspaces } from "../queries";
 
 const ASSIGNABLE: Role[] = ["viewer", "editor", "admin"];
+const SEARCH_DELAY_MS = 250;
+const SEARCH_MIN_LENGTH = 2; // the API returns nothing for shorter queries
+const looksLikeEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
 
 // /w: your workspaces, and a form to create one ----------------------------------------
 
@@ -221,7 +225,7 @@ function Invites({ workspace }: { workspace: Workspace }) {
     mutationFn: () =>
       api<Invite>(`/workspaces/${workspace.id}/invites`, {
         method: "POST",
-        json: { email, role },
+        json: { email: email.trim(), role },
       }),
     onSuccess: (sent) => {
       setNotice(`Invitation sent to ${sent.email}.`);
@@ -245,19 +249,20 @@ function Invites({ workspace }: { workspace: Workspace }) {
     <>
       <h2>Invitations</h2>
       <form className="row inline-form" onSubmit={submit}>
-        <input
-          type="email"
+        <InviteeField
+          workspaceId={workspace.id}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email address"
-          required
+          onChange={(text) => {
+            setEmail(text);
+            setNotice(null);
+          }}
         />
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
           {roleOptions(workspace.role).map((r) => (
             <option key={r}>{r}</option>
           ))}
         </select>
-        <button type="submit" disabled={invite.isPending}>
+        <button type="submit" disabled={invite.isPending || !looksLikeEmail(email.trim())}>
           Invite
         </button>
       </form>
@@ -284,6 +289,126 @@ function Invites({ workspace }: { workspace: Workspace }) {
         </table>
       )}
     </>
+  );
+}
+
+// The invite form's address field: suggests registered users as you type a username,
+// name or email, and says so when nobody matches (the address can still be invited).
+function InviteeField(props: {
+  workspaceId: string;
+  value: string;
+  onChange: (text: string) => void;
+}) {
+  const { workspaceId, value, onChange } = props;
+  const listId = useId();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(value.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [value]);
+
+  const searching = query.length >= SEARCH_MIN_LENGTH;
+  const candidates = useQuery({
+    queryKey: keys.inviteCandidates(workspaceId, query),
+    queryFn: () =>
+      api<InviteCandidate[]>(
+        `/workspaces/${workspaceId}/invite-candidates?${new URLSearchParams({ q: query })}`,
+      ),
+    enabled: searching,
+    placeholderData: keepPreviousData, // keep the list steady while typing
+    staleTime: 30_000,
+  });
+  const found = candidates.data ?? [];
+  const settled = searching && query === value.trim() && !candidates.isFetching;
+  const choosable = (i: number) => found[i] && !found[i].is_member;
+
+  function choose(candidate: InviteCandidate) {
+    onChange(candidate.email);
+    setOpen(false);
+    setActive(-1);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!open || found.length === 0) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((i) => (i + step + found.length) % found.length);
+    } else if (event.key === "Enter" && choosable(active)) {
+      event.preventDefault(); // pick the user; a second Enter sends the invite
+      choose(found[active]);
+    } else if (event.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  let status: string | null = null;
+  if (candidates.error) status = candidates.error.message;
+  else if (settled && found.length === 0)
+    status = looksLikeEmail(query)
+      ? `No account uses ${query} yet. You can still send the invitation: they'll be asked to sign up.`
+      : `No users match "${query}". Type their full email address to invite them anyway.`;
+  const showList = open && searching && (found.length > 0 || status !== null);
+
+  return (
+    <div className="combobox">
+      <input
+        type="text"
+        inputMode="email"
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        placeholder="Username or email address"
+        maxLength={255}
+        required
+      />
+      {showList && (
+        <ul className="combobox-list" id={listId} role="listbox">
+          {found.map((c, i) => (
+            <li
+              key={c.user_id}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              aria-disabled={c.is_member}
+              className={i === active ? "active" : undefined}
+              // mousedown, not click: it lands before the input's blur closes the list
+              onMouseDown={(e) => {
+                e.preventDefault();
+                if (!c.is_member) choose(c);
+              }}
+              onMouseEnter={() => setActive(i)}
+            >
+              <span>
+                <strong>{c.full_name ?? c.username}</strong>
+                <span className="muted"> @{c.username}</span>
+              </span>
+              <span className="muted small">
+                {c.is_member ? "already a member" : c.email}
+              </span>
+            </li>
+          ))}
+          {status && (
+            <li className={`combobox-status ${candidates.error ? "error" : "muted"}`}>{status}</li>
+          )}
+        </ul>
+      )}
+    </div>
   );
 }
 

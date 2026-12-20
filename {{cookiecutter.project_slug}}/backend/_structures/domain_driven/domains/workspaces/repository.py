@@ -67,6 +67,20 @@ class WorkspaceMemberRepository:
     async def get(self, workspace_id: uuid.UUID, user_id: uuid.UUID) -> WorkspaceMember | None:
         return await self.session.get(WorkspaceMember, (workspace_id, user_id))
 
+    async def user_ids_among(
+        self, workspace_id: uuid.UUID, user_ids: list[uuid.UUID]
+    ) -> set[uuid.UUID]:
+        """Which of `user_ids` are members of the workspace."""
+        if not user_ids:
+            return set()
+        result = await self.session.exec(
+            select(WorkspaceMember.user_id).where(
+                WorkspaceMember.workspace_id == workspace_id,
+                col(WorkspaceMember.user_id).in_(user_ids),
+            )
+        )
+        return set(result.all())
+
     async def list_with_users(self, workspace_id: uuid.UUID) -> list[tuple[WorkspaceMember, User]]:
         result = await self.session.exec(
             select(WorkspaceMember, User)
