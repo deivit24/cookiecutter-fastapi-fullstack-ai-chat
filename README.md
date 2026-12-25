@@ -28,7 +28,7 @@ make create-superuser username=admin password=change-me-please
 | Knowledge base | Workspaces with members, roles and invites; documents uploaded straight to S3, then parsed, chunked and embedded by their own Celery worker into pgvector; vector or hybrid search, optional reranker and question rewriting, cited answers. `make reembed` switches the embedding model (migration included), `make reindex` reprocesses a workspace |
 | Frontend (optional) | React + Vite + TypeScript: chat with branches, citation chips and code highlighting; conversation search, pin, rename, archive; workspaces, members and documents; login, sign-up, email verification, password reset. Pages and the highlighter load on demand |
 | Local dev | `make dev`: one command, hot reload everywhere, auto-migrate, and a demo user and workspace whose document goes through the real ingest pipeline |
-| Production | Docker Compose + Traefik with automatic Let's Encrypt HTTPS, or `compose.coolify.yml` for a [Coolify](https://coolify.io) server (Coolify's proxy, generated secrets, bundled MinIO and Mailpit); separate `worker` (default, llm queues) and `worker-ingest` |
+| Production | Docker Compose + Traefik with automatic Let's Encrypt HTTPS, or `compose.coolify.yml` for a [Coolify](https://coolify.io) server (Coolify's proxy, generated secrets, bundled MinIO, email through an SMTP provider); separate `worker` (default, llm queues) and `worker-ingest` |
 | Quality | pytest suite that runs unchanged against all three code structures and never reaches a real LLM, plus `make test-live`, a smoke suite for your real endpoint; ruff, mypy, uv |
 | CI (optional) | GitHub Actions or GitLab CI: lint + type-check, tests on pgvector, frontend build; no job can reach an LLM |
 

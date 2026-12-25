@@ -447,7 +447,7 @@ The app refuses to start in production if `SECRET_KEY` or `POSTGRES_PASSWORD` st
 
 `compose.coolify.yml` deploys the stack on a [Coolify](https://coolify.io) server instead.
 Compared with `compose.prod.yml`, it has no Traefik (Coolify's proxy routes traffic), no bind mounts
-and no host ports. It bundles MinIO and Mailpit, and it reads settings from Coolify's Environment
+and no host ports. It bundles MinIO, sends email through an SMTP provider, and reads settings from Coolify's Environment
 Variables tab instead of the git-ignored `.envs/.production/` files.
 {%- if cookiecutter.use_react_frontend == "y" %} The frontend's nginx proxies `/api` to the API, so
 the app needs only one domain.{% endif %}
@@ -458,10 +458,11 @@ the app needs only one domain.{% endif %}
    commands empty: Coolify adds its own `--env-file` and `-f`.
 3. In **Environment Variables**, set the LLM settings: `LLM_API_BASE` and `LLM_API_KEY` for a
    LiteLLM proxy, or a provider key such as `OPENAI_API_KEY`. Without one, the backend refuses to
-   start. `localhost` means the server here, not your laptop.
+   start. `localhost` means the server here, not your laptop. Set up email too (see
+   [Email](#email)).
 4. Check the domains. Coolify creates them from the `SERVICE_URL_*` variables:{% if cookiecutter.use_react_frontend == "y" %} `frontend` (the app){% else %} `api`{% endif %}
    and `minio` (port 9000, used for file downloads). A service with more than one port needs the
-   port at the end of its domain, e.g. `http://mail.example.com:8025`. The port only tells the proxy
+   port at the end of its domain, e.g. `http://minio-console.example.com:9001`. The port only tells the proxy
    where to send traffic; you open the URL without it.
 5. Deploy. `prestart` runs the migrations and creates the bucket before the API starts.
 
@@ -478,21 +479,59 @@ them later: Postgres and MinIO only read their login when their volume is empty.
 {%- endif %}
 | `minio` | generated (port 9000) | Presigned upload and download URLs. A browser gets 403 or a redirect here: that's normal. |
 | `minio` console | add `…:9001` | Log in with `SERVICE_USER_MINIO` / `SERVICE_PASSWORD_MINIO`. |
-| `mailpit` | add `…:8025` | Catches every email until you set `SMTP_*`. |
 {%- if cookiecutter.use_flower == "y" %}
 | `flower` | add `…:5555` | Login `admin` / `SERVICE_PASSWORD_FLOWER`. |
 {%- endif %}
 
-Anyone who has the URL of the Mailpit inbox or the MinIO console can reach it, so add those
-domains only while you need them.
+Anyone who has the URL of the MinIO console can reach its login page, so add that domain only
+while you need it, or protect it (e.g. with Cloudflare Access).
 
-Variables you may want to change: `SMTP_*` and `EMAILS_FROM` for real email,
-`REQUIRE_EMAIL_VERIFICATION`, `WEB_CONCURRENCY` (default 2), `WORKER_CONCURRENCY` (2) and
+Variables you may want to change: `REQUIRE_EMAIL_VERIFICATION`, `WEB_CONCURRENCY` (default 2), `WORKER_CONCURRENCY` (2) and
 `INGEST_CONCURRENCY` (1), and the `LLM_*` and `RAG_*` settings (defaults come from the template
 options).
 
+#### Email
+
+Coolify deployments send real email; Mailpit is only part of local development. The defaults are
+for [Resend](https://resend.com), and any SMTP provider works.
+
+1. Add your domain in Resend, create the DNS records it shows, and wait until it is verified.
+2. Create an API key.
+3. In **Environment Variables**, set `SMTP_PASSWORD` to the API key and `EMAILS_FROM` to an address
+   on that domain, e.g. `noreply@{{ cookiecutter.domain_name }}`. Redeploy.
+
+| Variable | Default |
+|---|---|
+| `SMTP_HOST` | `smtp.resend.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | `resend` |
+| `SMTP_PASSWORD` | empty (required) |
+| `SMTP_STARTTLS` | `true` |
+| `SMTP_SSL` | `false` |
+| `EMAILS_FROM` | `noreply@{{ cookiecutter.domain_name }}` |
+
+Sign-up needs a confirmation email (`REQUIRE_EMAIL_VERIFICATION`), so until this is set up, new
+accounts can't be confirmed.
+
+#### Public access through a Cloudflare Tunnel
+
+A tunnel publishes a server at home without opening ports on the router.
+
+1. Create a tunnel in Cloudflare Zero Trust. In Coolify, add the **Cloudflared** service, set the
+   token variable its compose file reads (`CLOUDFLARE_TUNNEL_TOKEN`), and deploy it.
+2. Give the domains in Coolify `https://`, so that generated links, including file upload links,
+   are `https` too. Redeploy.
+3. For each host name, add a published application route in the tunnel to `https://localhost:443`
+   with **No TLS Verify** on (the proxy's certificate doesn't match `localhost`).
+
+Run one server per tunnel token: two servers sharing a token split the traffic between them.
+
 Troubleshooting:
 
+- **No email arrives:** check the worker's logs, then the provider's log of sent email. On an app
+  first deployed with Mailpit, Coolify keeps the old `SMTP_*` values: update them in
+  **Environment Variables** and redeploy.
+- **Cloudflare returns 502:** check the tunnel route's service URL and **No TLS Verify**.
 - **`prestart` exits with 137:** the server ran out of memory. Each Celery process holds about
   350 MB; give the server at least 4 GB (Coolify itself needs about 500 MB), or lower the
   concurrency variables.
