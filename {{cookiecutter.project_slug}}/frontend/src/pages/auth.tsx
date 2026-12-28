@@ -96,7 +96,7 @@ export function Register() {
             full_name: field(data, "full_name") || null,
           },
         });
-        return "Almost done! We sent you a link to confirm your email address. (Locally, open Mailpit at http://localhost:8025.)";
+        return "Almost done! We sent you a link to confirm your email address.";
       }}
       footer={<Link to="/login">Already have an account?</Link>}
     >
